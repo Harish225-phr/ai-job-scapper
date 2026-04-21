@@ -14,6 +14,7 @@ import time
 from urllib.parse import urljoin
 import io
 import random
+from concurrent.futures import ThreadPoolExecutor, as_completed, TimeoutError as FuturesTimeoutError
 
 import requests
 from bs4 import BeautifulSoup
@@ -1048,6 +1049,7 @@ class DynamicJobScraper:
         """
         Main method: Search for jobs based on user criteria
         FRESH results on EVERY call - no caching
+        Uses CONCURRENT scraping to reduce total request time
         
         Args:
             user_data: Dictionary with age, qualification, state, category
@@ -1069,7 +1071,7 @@ class DynamicJobScraper:
         print(f"{'='*80}")
         
         logger.info("\n" + "=" * 80)
-        logger.info(f"[INFO] DYNAMIC SCRAPING REQUEST")
+        logger.info(f"[INFO] DYNAMIC SCRAPING REQUEST (CONCURRENT)")
         logger.info(f"   State: {state}")
         logger.info(f"   Age: {age}")
         logger.info(f"   Qualification: {qualification}")
@@ -1086,23 +1088,36 @@ class DynamicJobScraper:
             logger.warning(f"⚠️  No sources found for state: {state}")
             sources = get_sources_for_state("all india")  # Fallback to national
         
-        print(f"\n[DEBUG] Scraping {len(sources)} websites...")
-        logger.info(f"\n📍 Scraping {len(sources)} websites for {state}...")
+        print(f"\n[DEBUG] Scraping {len(sources)} websites CONCURRENTLY...")
+        logger.info(f"\n📍 Scraping {len(sources)} websites for {state} (CONCURRENT)...")
         
-        # Scrape each source
-        for source_name, source_url in sources:
-            try:
-                print(f"[DEBUG] Scraping: {source_name} ({source_url})")
-                jobs = self.scrape_website(source_url, source_name)
-                print(f"[DEBUG] Got {len(jobs)} jobs from {source_name}")
-                all_jobs.extend(jobs)
-                
-                # Random delay to avoid overwhelming servers
-                time.sleep(random.uniform(1, 3))
-                
-            except Exception as e:
-                print(f"[DEBUG] Error scraping {source_name}: {e}")
-                logger.warning(f"Error scraping {source_name}: {e}")
+        # Use ThreadPoolExecutor for concurrent scraping
+        # Limit to 3 concurrent workers to avoid overwhelming
+        max_workers = min(3, len(sources))
+        
+        with ThreadPoolExecutor(max_workers=max_workers) as executor:
+            # Submit all scraping tasks
+            future_to_source = {
+                executor.submit(self._safe_scrape_website, source_url, source_name): (source_name, source_url)
+                for source_name, source_url in sources
+            }
+            
+            # Collect results as they complete
+            for future in as_completed(future_to_source, timeout=20):  # 20 second total timeout
+                source_name, source_url = future_to_source[future]
+                try:
+                    jobs = future.result(timeout=8)  # 8 second per-task timeout
+                    if jobs:
+                        print(f"[DEBUG] ✅ Got {len(jobs)} jobs from {source_name}")
+                        all_jobs.extend(jobs)
+                    else:
+                        print(f"[DEBUG] ⚠️  No jobs from {source_name}")
+                except FuturesTimeoutError:
+                    print(f"[DEBUG] ⏱️  TIMEOUT: {source_name} took too long")
+                    logger.warning(f"[TIMEOUT] {source_name} exceeded timeout")
+                except Exception as e:
+                    print(f"[DEBUG] ❌ Error scraping {source_name}: {str(e)[:100]}")
+                    logger.warning(f"[ERROR] {source_name}: {e}")
         
         print(f"\n[DEBUG] TOTAL JOBS SCRAPED: {len(all_jobs)}")
         
@@ -1119,6 +1134,22 @@ class DynamicJobScraper:
         logger.info("=" * 80 + "\n")
         
         return filtered_jobs
+    
+    def _safe_scrape_website(self, url: str, site_name: str) -> List[Dict]:
+        """
+        Safe wrapper for scraping a single website with timeout protection
+        """
+        try:
+            return self.scrape_website(url, site_name)
+        except requests.exceptions.Timeout:
+            logger.warning(f"[TIMEOUT] {site_name}: request timeout")
+            return []
+        except requests.exceptions.ConnectionError:
+            logger.warning(f"[CONNECTION] {site_name}: connection error")
+            return []
+        except Exception as e:
+            logger.warning(f"[ERROR] {site_name}: {e}")
+            return []
     
     def _filter_jobs(self, jobs: List[Dict], user_data: Dict) -> List[Dict]:
         """
@@ -1259,7 +1290,8 @@ def search_government_jobs(user_data: Dict) -> List[Dict]:
         List of job listings (real or fallback)
     """
     try:
-        scraper = DynamicJobScraper(headless=True, timeout=15)
+        # Reduced timeout from 15 to 8 seconds per site
+        scraper = DynamicJobScraper(headless=True, timeout=8)
         jobs = scraper.search_jobs(user_data)
         
         # If we got jobs, return them

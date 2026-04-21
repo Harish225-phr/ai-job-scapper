@@ -6,7 +6,7 @@ services:
     plan: free
     pythonVersion: 3.11.9
     buildCommand: pip install --upgrade pip && pip install -r requirements.txt
-    startCommand: gunicorn --workers 1 --worker-class sync --bind 0.0.0.0:$PORT --timeout 30 app:app
+    startCommand: gunicorn --workers 1 --worker-class sync --bind 0.0.0.0:$PORT --timeout 60 --access-logfile - --error-logfile - app:app
     envVars:
       - key: FLASK_ENV
         value: production
@@ -15,7 +15,7 @@ services:
       - key: LOG_LEVEL
         value: INFO
       - key: SCRAPER_TIMEOUT
-        value: "10"
+        value: "8"
       - key: SCRAPER_MAX_RESULTS
         value: "10"
       - key: GOOGLE_SEARCH_RESULTS
