@@ -3,28 +3,67 @@ Government Jobs Scraper - Flask Backend
 Main application module
 """
 
-from flask import Flask, render_template, request, jsonify
-from dynamic_scraper import search_government_jobs
-from config import get_config
+import os
+import sys
 import logging
+
+# Setup logging FIRST before any other imports
+logging.basicConfig(
+    level=logging.DEBUG,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    stream=sys.stdout
+)
+logger = logging.getLogger(__name__)
+
+logger.info("=" * 70)
+logger.info("🚀 Starting Government Jobs Scraper...")
+logger.info("=" * 70)
+
+try:
+    from flask import Flask, render_template, request, jsonify
+    logger.info("✅ Flask imported successfully")
+except ImportError as e:
+    logger.error(f"❌ Failed to import Flask: {e}")
+    sys.exit(1)
+
+try:
+    from dynamic_scraper import search_government_jobs
+    logger.info("✅ Dynamic scraper imported successfully")
+except Exception as e:
+    logger.error(f"⚠️  Warning: Failed to import dynamic_scraper: {e}")
+    logger.error("Continuing with limited functionality...")
+
+try:
+    from config import get_config
+    logger.info("✅ Config imported successfully")
+except ImportError as e:
+    logger.error(f"❌ Failed to import config: {e}")
+    sys.exit(1)
+
 from threading import Thread
 import json
-import os
 from datetime import datetime
 
 app = Flask(__name__)
 
 # Load configuration
-config = get_config()
-app.config.from_object(config)
-app.config['JSON_SORT_KEYS'] = False
+try:
+    config = get_config()
+    app.config.from_object(config)
+    app.config['JSON_SORT_KEYS'] = False
+    logger.info(f"✅ Configuration loaded (ENV: {config.ENV})")
+except Exception as e:
+    logger.error(f"❌ Failed to load configuration: {e}")
+    sys.exit(1)
 
-# Configure logging
+# Configure logging for app
 logging.basicConfig(
     level=getattr(logging, config.LOG_LEVEL),
-    format=config.LOG_FORMAT
+    format=config.LOG_FORMAT,
+    stream=sys.stdout
 )
 logger = logging.getLogger(__name__)
+logger.info("✅ Logger configured")
 
 
 @app.route('/')
@@ -152,9 +191,25 @@ def search_jobs():
 @app.route('/api/health', methods=['GET'])
 def health_check():
     """Health check endpoint"""
+    logger.info("Health check requested")
     return jsonify({
         'status': 'healthy',
-        'message': 'Government Jobs Scraper API is running'
+        'message': 'Government Jobs Scraper API is running',
+        'version': '1.0.0'
+    }), 200
+
+
+@app.route('/api/debug', methods=['GET'])
+def debug_info():
+    """Debug information endpoint"""
+    logger.info("Debug info requested")
+    return jsonify({
+        'status': 'ok',
+        'flask_env': os.getenv('FLASK_ENV', 'not set'),
+        'log_level': config.LOG_LEVEL,
+        'port': config.PORT,
+        'host': config.HOST,
+        'debug': config.DEBUG
     }), 200
 
 
@@ -177,8 +232,21 @@ def server_error(error):
 
 
 if __name__ == '__main__':
-    app.run(
-        debug=config.DEBUG,
-        host=config.HOST,
-        port=config.PORT
-    )
+    logger.info("=" * 70)
+    logger.info("🎯 Starting Flask Application")
+    logger.info(f"   Environment: {config.ENV}")
+    logger.info(f"   Debug Mode: {config.DEBUG}")
+    logger.info(f"   Host: {config.HOST}")
+    logger.info(f"   Port: {config.PORT}")
+    logger.info("=" * 70)
+    
+    try:
+        app.run(
+            debug=config.DEBUG,
+            host=config.HOST,
+            port=config.PORT,
+            use_reloader=False  # Disable reloader for production
+        )
+    except Exception as e:
+        logger.error(f"❌ Failed to start Flask app: {e}", exc_info=True)
+        sys.exit(1)

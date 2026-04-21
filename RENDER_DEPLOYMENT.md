@@ -85,26 +85,43 @@ The web UI will be available at:
 https://your-app-url.onrender.com/
 ```
 
-## 🆘 Troubleshooting
+## ⚠️ Troubleshooting
 
 ### Check Logs
 In Render dashboard → Select your service → Logs tab
 
 ### Common Issues
 
-**"Build failed"**
-- Check Python version compatibility
-- Verify all dependencies in `requirements.txt`
+**502 Bad Gateway (FIXED)**
+- **Cause:** Selenium/Chrome wasn't available
+- **Solution:** Removed Selenium from requirements.txt, using requests + BeautifulSoup instead
+- **Check:** Visit `/api/health` endpoint to verify the app is running
+- **Debug:** Visit `/api/debug` for configuration info
 
-**"Service is down"**
+**Build failed**
+- Check Python version compatibility (Python 3.11.9)
+- Verify all dependencies in `requirements.txt`
+- Check Render logs for specific error messages
+
+**Service is down**
 - Free tier spins down after inactivity. Access the URL to wake it up
 - Check available disk space and RAM
+- Visit `/api/health` endpoint
 
-**"Port issues"**
-- Render automatically assigns PORT via environment variable
+**Port issues**
+- Render automatically assigns PORT via environment variable ($PORT)
 - The app is already configured to use it
+- Procfile includes proper port binding
 
-## 📚 Further Reading
+**Timeout errors**
+- Increase SCRAPER_TIMEOUT if sites are slow
+- Check network connectivity to government websites
+- Verify Render has internet access
+
+**JSON parsing errors on frontend**
+- Make sure you're hitting the correct endpoint: `/api/search-jobs`
+- Check that request JSON is properly formatted
+- Verify Content-Type header is `application/json`
 - [Render Documentation](https://render.com/docs)
 - [Deploying Python Apps](https://render.com/docs/deploy-python)
 - [Flask on Render](https://render.com/docs/deploy-flask)
