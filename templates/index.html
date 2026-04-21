@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Government Jobs Finder - AI Powered Job Search</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="title">🚀 Government Jobs Finder</h1>
+                <p class="subtitle">Find your perfect government job with AI-powered search</p>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Search Form Section -->
+            <section class="form-section">
+                <div class="form-container">
+                    <h2>Enter Your Details</h2>
+                    <form id="jobSearchForm" class="job-form">
+                        <div class="form-group">
+                            <label for="age">Age <span class="required">*</span></label>
+                            <input 
+                                type="number" 
+                                id="age" 
+                                name="age" 
+                                placeholder="Enter your age" 
+                                min="18" 
+                                max="65" 
+                                required
+                            >
+                            <small>Age must be between 18 and 65</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="qualification">Qualification <span class="required">*</span></label>
+                            <select id="qualification" name="qualification" required>
+                                <option value="">-- Select Qualification --</option>
+                                <option value="10th">10th Pass</option>
+                                <option value="12th">12th Pass</option>
+                                <option value="Graduate">Graduate</option>
+                                <option value="Post Graduate">Post Graduate</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="state">State <span class="required">*</span></label>
+                            <input 
+                                type="text" 
+                                id="state" 
+                                name="state" 
+                                placeholder="e.g., Maharashtra, Delhi, Karnataka" 
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="category">Category <span class="required">*</span></label>
+                            <select id="category" name="category" required>
+                                <option value="">-- Select Category --</option>
+                                <option value="General">General</option>
+                                <option value="OBC">OBC</option>
+                                <option value="SC">SC</option>
+                                <option value="ST">ST</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            <span class="btn-text">Search Jobs</span>
+                            <span class="btn-loader" style="display: none;">
+                                <span class="loader"></span> Searching...
+                            </span>
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Results Section -->
+            <section class="results-section" id="resultsSection" style="display: none;">
+                <div class="results-container">
+                    <!-- Important Disclaimer -->
+                    <div class="disclaimer-banner">
+                        <div class="disclaimer-content">
+                            <span class="disclaimer-icon">⚠️</span>
+                            <div class="disclaimer-text">
+                                <strong>IMPORTANT NOTICE:</strong> Always verify all job details on the official government website before applying. This tool shows verified government job postings, but you must confirm eligibility, documents, and fees on the official source.
+                            </div>
+                            <button class="disclaimer-close" onclick="this.parentElement.style.display='none'">×</button>
+                        </div>
+                    </div>
+
+                    <div class="results-header">
+                        <h2>Search Results</h2>
+                        <div class="results-header-controls">
+                            <select id="statusFilter" class="status-filter" onchange="filterJobsByStatus()">
+                                <option value="">All Jobs</option>
+                                <option value="Form Open">🟢 Form Open Only</option>
+                                <option value="Coming Soon">🔴 Coming Soon</option>
+                                <option value="Closed">⚪ Closed</option>
+                            </select>
+                            <button class="btn btn-secondary" onclick="resetSearch()">← New Search</button>
+                        </div>
+                    </div>
+
+                    <!-- Loading State -->
+                    <div id="loadingState" class="loading-state">
+                        <div class="loading-spinner">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                        <p>Searching for matching government jobs...</p>
+                        <small>This may take a moment as we search across multiple sources</small>
+                    </div>
+
+                    <!-- Results Count -->
+                    <div id="resultCount" class="result-count" style="display: none;"></div>
+
+                    <!-- Jobs Grid -->
+                    <div id="jobsGrid" class="jobs-grid"></div>
+
+                    <!-- No Results Message -->
+                    <div id="noResults" class="no-results" style="display: none;">
+                        <div class="no-results-icon">�</div>
+                        <h3>Showing Best Available Jobs</h3>
+                        <p>Here are the best government jobs available based on your profile.</p>
+                        <p>Check official websites for complete eligibility details and apply!</p>
+                    </div>
+
+                    <!-- Error Message -->
+                    <div id="errorMessage" class="error-message" style="display: none;"></div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>&copy; 2026 Government Jobs Finder | Powered by Web Scraping & AI</p>
+            <p class="footer-note">This tool searches publicly available job postings. Always verify information on official websites.</p>
+        </footer>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
