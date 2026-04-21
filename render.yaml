@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: ai-govjobs-scraper
+    env: python
+    region: oregon
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: SCRAPER_TIMEOUT
+        value: "10"
+      - key: SCRAPER_MAX_RESULTS
+        value: "10"
+      - key: GOOGLE_SEARCH_RESULTS
+        value: "5"
